@@ -545,8 +545,12 @@
     $('system-share').hidden=!nativeFeed && typeof navigator.share!=='function';
     $('share-result').textContent=frame?.external?'Last known address for this outside page.':'';
     setBar(true);shareBox.showModal();
+    if(nativeFeed && window.yesterShareBridge===1)window.ReactNativeWebView.postMessage(JSON.stringify({type:'sheet',ticket:window.yesterTicket,open:true}));
   };
-  shareBox.addEventListener('close',activity);
+  shareBox.addEventListener('close',()=>{
+    activity();
+    if(nativeFeed && window.yesterShareBridge===1)window.ReactNativeWebView.postMessage(JSON.stringify({type:'sheet',ticket:window.yesterTicket,open:false}));
+  });
   $('copy-page').onclick=async()=>{
     try {
       if(nativeFeed && window.yesterShareBridge===1){nativeAction('copy',shareHref);return;}
