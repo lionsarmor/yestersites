@@ -347,8 +347,18 @@
     if(frame.ready && places[index])send(frame,{surfer:'restore-place',url:frame.ready.url,place:places[index]});
     warm();
   }
+  let queuedTurn;
   function advance(direction){
     const url=destination(direction);
+    if(!url && refreshing){
+      const waiting={entry:stations[station],page:current()};
+      queuedTurn=waiting;
+      refreshing.then(()=>{
+        if(queuedTurn===waiting && stations[station]===waiting.entry && current()===waiting.page)advance(direction);
+      }).catch(()=>{if(queuedTurn===waiting)msg('Grub is offline. Try Next again.');});
+      return false;
+    }
+    queuedTurn=null;
     if(!url){msg('No more sites in this selection.');return false;}
     if(stations[station+direction])activateStation(station+direction);
     else if(direction<0){
