@@ -18,10 +18,29 @@ dialog{color:#202027;background:var(--face);border:2px outset var(--light);paddi
 @media(max-width:400px){body{padding:1px}.surfer-title{gap:4px}.surfer-title #caption{padding-left:4px}.surfer-title strong{font-size:16px}#address-form label{font-size:12px}.toolset button{font-size:11px}.status{font-size:11px}}
 
 #view{overflow:hidden}
-.dock-handle-slot{height:0;flex:none;position:relative;z-index:2}
-#dock-handle{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:80px;height:26px;padding:0;display:grid;place-items:center;border:1px solid var(--shade);border-bottom:0;border-radius:4px 4px 0 0;background:var(--face);box-shadow:inset 1px 1px var(--light),inset -1px 0 var(--shade);touch-action:none;cursor:ns-resize}
-#dock-handle span{width:46px;height:12px;background:repeating-linear-gradient(to bottom,var(--shade) 0 1px,var(--light) 1px 2px,transparent 2px 4px);pointer-events:none}
-@media(pointer:coarse){#dock-handle{height:32px;width:88px}}
+.dock-handle-slot {
+  flex: none;
+  position: relative;
+  z-index: 2;
+}
+#dock-handle {
+  display: block;
+  width: 100%;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--shade);
+  border-bottom-color: var(--line);
+  border-radius: 0;
+  /* The central ribs and tiled shoulders come from the same molded surface. */
+  background: url(dock-ribs.webp) center / auto 100% no-repeat,
+              var(--face) url(dock-plastic.webp) left center / auto 100% repeat-x;
+  box-shadow: inset 1px 1px 0 #ffffff65, inset -1px -1px 0 #31271e66;
+  touch-action: none;
+  cursor: ns-resize;
+}
+#dock-handle:focus-visible {outline: 2px dotted var(--title); outline-offset: -5px}
+#dock-handle:active {filter: brightness(.97)}
+@media (pointer: coarse) {#dock-handle {height: 44px}}
 .page-peek{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--paper);color:#202027;pointer-events:none;border-inline:2px ridge var(--light)}
 .page-peek b,.page-peek small{padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .page-peek b{background:var(--title);color:white}
