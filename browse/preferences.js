@@ -15,7 +15,7 @@
     ['synth', 'MidiVidi 64', 'Violet synthesizer console'],
     ['ledger', 'Dot Martix', 'Green-bar tractor-feed paper']
   ];
-  const defaults = {launch:'random',edition:'original',gestures:true,fold:false,idle:true,quiet:false,log:true};
+  const defaults = {launch:'random',edition:'original',gestures:true,tactile:false,fold:false,idle:true,quiet:false,log:true};
   // Older releases saved bookmarks and preferences under a different prefix.
   function read(key, fallback) {
     try {
