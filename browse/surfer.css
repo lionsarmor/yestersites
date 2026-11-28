@@ -2,7 +2,7 @@
 body{--face:#cfcec5;--light:#fbfaf1;--shade:#898a81;--line:#484844;--title:#293e51;--paper:#fffcf0;--signal:#2d7869;--signal-fg:#eef6e2;margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:3px;background:var(--face);border:1px solid var(--line);box-shadow:inset 1px 1px var(--light),inset -1px -1px var(--shade)}
 body[data-theme=win31]{--title:#263762;--face:#d4d1c7;--signal:#346b66}body[data-theme=real]{--title:#253645;--face:#b4c0c8;--light:#f1f4f7;--shade:#74838e;--line:#334452;--signal:#293f48;--signal-fg:#c0f49e;--paper:#edf3ed}
 .surfer-title,dialog form{display:flex;align-items:center;gap:8px;background:var(--title);color:white;padding:4px 6px;min-height:32px}.brand{display:flex;align-items:center}.brand img,.url-well img{image-rendering:pixelated}.surfer-title strong{font:700 18px/1 Tahoma,Arial,sans-serif;letter-spacing:-.6px;white-space:nowrap}.surfer-title #caption{font:13px Tahoma,Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;padding-left:8px;border-left:1px solid #9ba8bb}.surfer-title .ys-members{margin-left:auto}
-#view{position:relative;flex:1;min-height:0;border:2px inset var(--light);background:#f6f4e6}#view>iframe{display:block;width:100%;height:100%;border:0}#view>p{margin:1em}
+#view{position:relative;flex:1;min-height:0;border:2px inset var(--light);background:#f6f4e6}.page-strip,.page-strip>iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.page-strip{will-change:transform}.page-strip>iframe{display:block;background:var(--paper)}.page-strip>iframe[inert]{pointer-events:none}#view>p{margin:1em}
 button,input,select{font:inherit;color:#192026}button,select{cursor:pointer}button{background:var(--face);border:1px solid var(--line);border-radius:0;padding:3px 8px;box-shadow:inset 1px 1px var(--light),inset -1px -1px var(--shade)}
 button:active,button[aria-pressed=true]{box-shadow:inset 1px 1px var(--shade),inset -1px -1px var(--light)}button:disabled{cursor:default;color:#5d615a}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px dotted #304e7d;outline-offset:-3px}
 #bar{flex:none;border-top:1px solid var(--light);padding:4px 5px max(3px,env(safe-area-inset-bottom));background:var(--face)}
@@ -31,19 +31,25 @@ dialog{color:#202027;background:var(--face);border:2px outset var(--light);paddi
   border: 1px solid var(--shade);
   border-bottom-color: var(--line);
   border-radius: 0;
-  /* The central ribs and tiled shoulders come from the same molded surface. */
-  background: url(dock-ribs.webp) center / auto 100% no-repeat,
-              var(--face) url(dock-plastic.webp) left center / auto 100% repeat-x;
+  position: relative;
+  isolation: isolate;
+  background: var(--frame-surface,var(--face));
   box-shadow: inset 1px 1px 0 #ffffff65, inset -1px -1px 0 #31271e66;
   touch-action: none;
   cursor: ns-resize;
 }
+/* Stamp the same molded relief into the plastic selected by the frame. */
+#dock-handle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url(dock-ribs.webp) center / auto 100% no-repeat,
+              url(dock-plastic.webp) left center / auto 100% repeat-x;
+  filter: grayscale(1) brightness(.7) contrast(1.7);
+  mix-blend-mode: hard-light;
+}
 #dock-handle:focus-visible {outline: 2px dotted var(--title); outline-offset: -5px}
 #dock-handle:active {filter: brightness(.97)}
 @media (pointer: coarse) {#dock-handle {height: 44px}}
-.page-peek{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--paper);color:#202027;pointer-events:none;border-inline:2px ridge var(--light)}
-.page-peek b,.page-peek small{padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.page-peek b{background:var(--title);color:white}
-.page-peek iframe{width:100%;flex:1;min-height:0;border:0}
-
 #peek-description{position:absolute;inset:auto 0 0;margin:0;padding:7px 10px;background:var(--paper);color:#202027;border:1px solid var(--shade);font:14px/1.35 Tahoma,Arial,sans-serif;pointer-events:none}

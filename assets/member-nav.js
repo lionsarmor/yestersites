@@ -34,6 +34,7 @@
     if(e.origin!==home||e.source!==frame.contentWindow||e.data?.type!=='ys-member-state')return;
     if(e.data.unavailable)return;
     render(e.data.handle);
+    if(document.activeElement?.matches('.page-strip iframe'))canRestoreSession=false;
     if(e.data.known || !canRestoreSession || performance.now()-initial>4000)return;
     canRestoreSession=false;
     try{
