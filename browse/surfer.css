@@ -52,4 +52,3 @@ dialog{color:#202027;background:var(--face);border:2px outset var(--light);paddi
 #dock-handle:focus-visible {outline: 2px dotted var(--title); outline-offset: -5px}
 #dock-handle:active {filter: brightness(.97)}
 @media (pointer: coarse) {#dock-handle {height: 44px}}
-#peek-description{position:absolute;inset:auto 0 0;margin:0;padding:7px 10px;background:var(--paper);color:#202027;border:1px solid var(--shade);font:14px/1.35 Tahoma,Arial,sans-serif;pointer-events:none}

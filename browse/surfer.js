@@ -5,7 +5,7 @@
   const tracks={nightshift:'station-id.wav',modem:'art/hold-music.wav',orbit:'horn.wav'};
   for (const row of localRows) {
     const base=host+'/members/'+row.slug+'/';
-    catalog.set(base,{base,title:row.title,description:row.excerpt||'',sound:tracks[row.slug]?base+tracks[row.slug]:''});
+    catalog.set(base,{base,title:row.title,sound:tracks[row.slug]?base+tracks[row.slug]:''});
   }
   const playableMode=new URLSearchParams(location.search).get('mode')==='playable';
   const pool = document.getElementById('discover-pool');
@@ -113,9 +113,9 @@
     if(!url)return false;
     push(url);load();return true;
   }
-  const viewport=$('view'), strip=document.createElement('div'), note=$('peek-description');
+  const viewport=$('view'), strip=document.createElement('div');
   strip.className='page-strip';
-  viewport.replaceChildren(strip,note);
+  viewport.replaceChildren(strip);
   let previousFrame=null, nextFrame=null, turn=null, settle=null, handleStart=null;
   function send(page,data){
     page?.contentWindow?.postMessage(data,new URL(page.src).origin);
@@ -331,14 +331,16 @@
   };
   function tick(){if(prefs.tactile)navigator.vibrate?.(12);}
   function cancelTurn(){
+    if(turn)cancelAnimationFrame(turn.paint);
     settle?.cancel();settle=null;turn=null;
-    strip.style.transform='';note.hidden=true;
+    strip.style.transform='';
   }
   function finishTurn(direction){
     if(!turn)return;
-    const from=turn.shift, to=-direction*strip.clientWidth;
-    turn=null;note.hidden=true;
-    const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.min(225,100+125*Math.abs(to-from)/strip.clientWidth);
+    cancelAnimationFrame(turn.paint);
+    const from=turn.painted, width=turn.width, to=-direction*width;
+    turn=null;
+    const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.min(225,100+125*Math.abs(to-from)/width);
     const transform=x=>'translate3d('+x+'px,0,0)';
     strip.style.transform=transform(to);
     const animation=strip.animate([{transform:transform(from)},{transform:transform(to)}],{duration,easing:'cubic-bezier(.2,.7,.25,1)'});
@@ -353,16 +355,21 @@
     if(!prefs.gestures || !frame || document.querySelector('dialog[open]') || sample.phase==='cancel'){finishTurn(0);return;}
     const {dy,elapsed,held,phase}=sample;
     if(!['move','end'].includes(phase) || ![sample.dx,dy,elapsed].every(Number.isFinite) || elapsed<0 || typeof held!=='boolean')return;
-    // A captured pointer is reported in the moving iframe's coordinate space.
-    const dx=Number.isFinite(sample.localDx)?sample.localDx+(turn?.shift||0):sample.dx;
+    // Older member pages report pointer coordinates relative to their own frame.
+    const dx=Number.isFinite(sample.dragX)?sample.dragX:
+      Number.isFinite(sample.localDx)?sample.localDx+(turn?.painted||0):sample.dx;
     const distance=Math.abs(dx),dir=dx<0?1:-1,page=dir>0?nextFrame:previousFrame;
     if(!turn && (distance<9 || distance<=Math.abs(dy)*1.25))return;
-    if(!turn)turn={shift:0};
-    const width=strip.clientWidth;
-    turn.shift=page?Math.max(-width,Math.min(width,dx)):0;
-    strip.style.transform='translate3d('+turn.shift+'px,0,0)';
-    const description=page && site(page.pageUrl)?.description;
-    note.textContent=description||'';note.hidden=!description || distance<32;
+    if(!turn)turn={width:strip.clientWidth,target:0,painted:0,paint:0};
+    const width=turn.width;
+    turn.target=page?Math.max(-width,Math.min(width,dx)):0;
+    if(!turn.paint && phase==='move'){
+      turn.paint=requestAnimationFrame(()=>{
+        turn.paint=0;
+        turn.painted=turn.target;
+        strip.style.transform='translate3d('+turn.painted+'px,0,0)';
+      });
+    }
     const threshold=Math.min(176,Math.max(80,width*.38));
     const flick=!held && distance>=38 && distance/Math.max(elapsed,1)>=.58;
     if(held && page && distance>=threshold)finishTurn(dir);
@@ -431,12 +438,8 @@
         if(!/^[a-z0-9-]{1,40}$/.test(m.slug))continue;
         const base=host+'/members/'+m.slug+'/';
         if((m.capabilities||[]).includes('playable'))playableSites.add(base);
-        const description=typeof m.snippet==='string'?m.snippet.trim().slice(0,300):'';
-        if(catalog.has(base)){
-          if(description)catalog.get(base).description=description;
-          continue;
-        }
-        catalog.set(base,{base,title:m.title,description,sound:''});
+        if(catalog.has(base))continue;
+        catalog.set(base,{base,title:m.title,sound:''});
         if(bag.length && (!playableMode || playableSites.has(base)) && site(current())?.base!==base)bag.push(base);
       }
       if(!playableMode || (explicit?playableSites.has(site(explicit)?.base):playableSites.size))releaseFirstPage();
