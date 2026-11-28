@@ -5,20 +5,25 @@
   const tracks={nightshift:'station-id.wav',modem:'art/hold-music.wav',orbit:'horn.wav'};
   for (const row of localRows) {
     const base=host+'/members/'+row.slug+'/';
-    catalog.set(base,{base,title:row.title,sound:tracks[row.slug]?base+tracks[row.slug]:''});
+    catalog.set(base,{base,title:row.title,listed:false,subjects:[],sound:tracks[row.slug]?base+tracks[row.slug]:''});
   }
-  const playableMode=new URLSearchParams(location.search).get('mode')==='playable';
-  const pool = document.getElementById('discover-pool');
-  pool.value = playableMode ? 'playable' : 'all';
-  pool.addEventListener('change', () => {
-    location.assign(pool.value === 'playable' ? '?mode=playable' : location.pathname);
-  });
-  const playableSites=new Set();
-  const prefs=window.YesterPreferences;
-  let manualMute=prefs.quiet;
-  const places=[];
-  let visits=[],index=-1,bag=[],frame=null,loading=false,currentSound='',soundEnabled=false;
-  const read=window.readYesterSetting;
+  const nativeFeed=/YesterNeighborhood\/1/.test(navigator.userAgent) && !!window.ReactNativeWebView;
+  const parameters=new URLSearchParams(location.search);
+  const mode=['playable','ring'].includes(parameters.get('mode'))?parameters.get('mode'):'all';
+  const pool=$('discover-pool'), dial=$('feed-mode');
+  pool.value=dial.value=mode;
+  for(const control of [pool,dial])control.onchange=()=>{
+    location.assign(location.pathname+(control.value==='all'?'':'?mode='+control.value));
+  };
+  const prefs=window.YesterPreferences, read=window.readYesterSetting;
+  function list(key){const data=read(key,[]);return Array.isArray(data)?data.filter(v=>typeof v==='string'):[];}
+  function record(key){const data=read(key,{});return data && typeof data==='object' && !Array.isArray(data)?data:{};}
+  const tuning={likes:list('yester.likes'),skips:list('yester.skips')};
+  const follows=record('yester.follows'), seenEditions=record('yester.seen-editions');
+  const feed=new NeighborhoodFeed(catalog,mode,tuning), stations=[];
+  const sessionId=crypto.randomUUID();
+  let stationId=0,station=-1,visits=[],places=[],index=-1,undo=null;
+  let manualMute=prefs.quiet,frame=null,loading=false,currentSound='',soundEnabled=false;
   let recent=read('yester.travel-log',[]);
   recent=Array.isArray(recent)?recent.filter(entry=>entry && typeof entry.title==='string' && clean(entry.url)).slice(0,40):[];
   const msg=t=>{$('status').textContent=t;};
@@ -47,7 +52,12 @@
     const u=new URL(url),match=/^\/members\/([a-z0-9-]+)\/(.*)$/.exec(u.pathname);
     return match?'https://'+match[1]+'.yestersites.com/'+match[2]+u.search+u.hash:url;
   }
-  function site(url){return [...catalog.values()].find(r=>url?.startsWith(r.base));}
+  function baseOf(url){return typeof url==='string' && url.match(/^https:\/\/[^/]+\/members\/[a-z0-9-]+\//)?.[0];}
+  function site(url){return catalog.get(baseOf(url));}
+  function viewerUrl(url){const link=new URL(location.pathname,location.origin);
+    if(mode!=='all')link.searchParams.set('mode',mode);
+    link.searchParams.set('url',publicLink(url));return link;
+  }
   function tool(id,icon,label,title){
     const el=$(id);
     el.querySelector('.glyph').className='glyph g-'+icon;
@@ -59,7 +69,7 @@
     const moveFocus=!show && $('bar').contains(document.activeElement);
     $('bar').hidden=!show;
     grip.setAttribute('aria-expanded',String(show));
-    grip.title=show?'Click or drag down to fold the toolbar':'Click or drag up to open the toolbar';
+    grip.title='Flick up for the next site. '+(show?'Tap or pull down to fold controls.':'Tap or pull up slowly for controls.');
     $('hide').setAttribute('aria-expanded',String(show));
     if(moveFocus)grip.focus({preventScroll:true});
   }
@@ -81,15 +91,35 @@
     const url=current(), row=site(url),marked=saved.some(b=>clean(b.url)===url);
     for(const id of ['stop','mark','share'])$(id).disabled=!url;
     if(document.activeElement!==$('address'))$('address').value=publicLink(url);
-    $('caption').textContent=row?.title||'Member site';$('prev').disabled=index<1;
-    tool('mark',marked?'saved':'flag',marked?'Saved':'Save',marked?'Remove bookmark':'Bookmark this page');$('mark').setAttribute('aria-pressed',String(marked));
+    $('caption').textContent=row?.title||'Member site';$('prev').disabled=index<1 && station<1;
+    const ahead=index<visits.length-1;tool('next','next',ahead?'Forward':'Next',ahead?'Forward one page':'Next site');
+    $('like').disabled=!row?.listed || tuning.likes.includes(row.base);$('skip').disabled=!row?.listed;
+    tool('mark',marked?'saved':'flag',marked?'Saved':'Save page',marked?'Remove bookmark':'Bookmark this page');$('mark').setAttribute('aria-pressed',String(marked));
     tool('stop',loading?'stop':'reload',loading?'Stop':'Reload',loading?'Stop loading':'Reload this page');
     tool('sound',soundEnabled?'sound':'mute','Sound',soundEnabled?'Mute site sound':'Turn site sound on');$('sound').setAttribute('aria-pressed',String(soundEnabled));
     if(url){
-      const next=location.pathname+'?'+(playableMode?'mode=playable&':'')+'url='+encodeURIComponent(publicLink(url));
-      if(location.pathname+location.search!==next)history.replaceState(null,'',next);
+      $('full-browser').hidden=!nativeFeed;
+      $('open-app').hidden=nativeFeed || !/Android/i.test(navigator.userAgent);
+      if(parameters.get('shared')==='1' && !$('open-app').hidden){$('open-app').textContent='Open in app';$('undo-feed').after($('open-app'));}
+      if(!$('open-app').hidden)$('open-app').href='intent://browse?url='+encodeURIComponent(publicLink(url))+'#Intent;scheme=yester;package=world.roddy.yester;S.browser_fallback_url='+encodeURIComponent(viewerUrl(url).href)+';end';
+      const link=viewerUrl(url),next=link.pathname+link.search;
+      const state={yester:stations[station].id,index,url};
+      if(history.state?.yester!==state.yester || history.state.index!==index || location.pathname+location.search!==next){
+        if(history.state?.yester?.startsWith(sessionId+'/') && !restoringHistory)history.pushState(state,'',next);
+        else history.replaceState(state,'',next);
+      }
     }
   }
+  let restoringHistory=false;
+  window.addEventListener('popstate',e=>{
+    const url=clean(new URL(location.href).searchParams.get('url')||'');if(!url)return;
+    restoringHistory=true;
+    try{
+      const i=stations.findIndex(entry=>entry.id===e.state?.yester);
+      if(i>=0 && stations[i].visits[e.state.index]===url){stations[i].index=e.state.index;activateStation(i);load();}
+      else navigate(url);
+    }finally{restoringHistory=false;}
+  });
   window.addEventListener('member-domains-ready',update);
   const radio=$('radio');
   function silence(){radio.pause();radio.removeAttribute('src');radio.load();}
@@ -107,11 +137,24 @@
     if(value===currentSound)return;
     silence();currentSound=value;play();
   }
-  function push(url){if(current()===url)return;visits=visits.slice(0,index+1);places.length=index+1;visits.push(url);index++;}
+  function push(url){
+    if(current()===url)return;
+    visits.splice(index+1);places.splice(index+1);visits.push(url);index++;
+    stations[station].index=index;
+  }
+  function newStation(url){return {id:sessionId+'/'+(++stationId),visits:[url],places:[],index:0};}
+  function activateStation(i){
+    station=i;
+    const entry=stations[i];visits=entry.visits;places=entry.places;index=entry.index;
+    feed.visited(baseOf(current()));
+  }
   function navigate(raw){
-    const url=clean(raw);
-    if(!url)return false;
-    push(url);load();return true;
+    const url=clean(raw);if(!url)return false;
+    if(baseOf(url)!==baseOf(current())){
+      stations.splice(station+1,Infinity,newStation(url));
+      activateStation(station+1);
+    }else push(url);
+    load();return true;
   }
   const viewport=$('view'), strip=document.createElement('div');
   strip.className='page-strip';
@@ -142,7 +185,7 @@
     position(page,offset);
     page.addEventListener('load',()=>{
       page.loaded=true;
-      if(page===frame){loading=false;update();msg('Ready');remember(current());}
+      if(page===frame){loading=false;update();msg('Ready');remember(current());warm();}
     });
     page.src=u.href;
     strip.append(page);
@@ -155,39 +198,40 @@
     page.tabIndex=offset?-1:0;
     if(offset)page.setAttribute('aria-hidden','true');else page.removeAttribute('aria-hidden');
   }
-  function another(consume=true,exclude){
-    const here=site(current())?.base, omit=site(exclude)?.base;
-    bag=bag.filter(url=>url!==here);
-    const available=[...(playableMode?playableSites:catalog.keys())].filter(url=>url!==here);
-    if(!bag.length)bag=available.slice();
-    let choices=bag.filter(url=>url!==omit);
-    if(!choices.length && exclude)choices=available.filter(url=>url!==omit);
-    const base=choices[Math.floor(Math.random()*choices.length)];
-    if(consume && base)bag=bag.filter(url=>url!==base);
-    return base && (!playableMode && prefs.edition==='text'?base+'text.html':base);
+  function destination(direction){
+    const entry=stations[station+direction];
+    if(entry)return entry.visits[entry.index];
+    const here=baseOf(current()),plan=feed.plan(here);
+    let base=plan[0];
+    if(direction<0){
+      if(mode==='ring'){
+        const ordered=[...catalog.values()].filter(r=>r.listed && r.base!==here && !tuning.skips.includes(r.base)).map(r=>r.base).sort();
+        base=ordered.filter(url=>url<here).at(-1)||ordered.at(-1);
+      }else base=plan.length>1?plan.at(-1):null;
+    }
+    return base && (mode!=='playable' && prefs.edition==='text'?base+'text.html':base);
   }
+  const conserve=navigator.connection?.saveData || ['slow-2g','2g'].includes(navigator.connection?.effectiveType) || navigator.deviceMemory<=2;
   function warm(){
     if(!frame)return;
-    const right=visits[index+1] || nextFrame?.pageUrl || another(false);
-    const left=visits[index-1] || previousFrame?.pageUrl || another(false,right);
-    function neighbor(page,url,offset){
+    function neighbor(page,direction){
+      const url=destination(direction);
       if(page && page.pageUrl===url)return page;
       page?.remove();
-      return url?makeFrame(url,offset):null;
+      if(!url || (conserve && !frame.ready && !frame.loaded))return null;
+      return makeFrame(url,direction);
     }
-    nextFrame=neighbor(nextFrame,right,1);
-    previousFrame=neighbor(previousFrame,left,-1);
+    nextFrame=neighbor(nextFrame,1);previousFrame=neighbor(previousFrame,-1);
   }
   function load(reload=false){
     cancelTurn();
-    const url=current(), old=frame, candidates=[frame,previousFrame,nextFrame].filter(Boolean);
+    const url=current(),old=frame,candidates=[frame,previousFrame,nextFrame].filter(Boolean);
     function claim(url){
       const i=candidates.findIndex(page=>page.pageUrl===url);
       if(i!==-1)return candidates.splice(i,1)[0];
     }
     frame=(!reload && claim(url)) || makeFrame(url,0);
-    previousFrame=claim(visits[index-1]);
-    nextFrame=claim(visits[index+1]);
+    previousFrame=claim(destination(-1));nextFrame=claim(destination(1));
     for(const page of candidates)page.remove();
     if(old!==frame && old?.isConnected)configurePage(old,false);
     for(const [offset,page] of [[-1,previousFrame],[0,frame],[1,nextFrame]])if(page)position(page,offset);
@@ -199,24 +243,19 @@
     warm();
   }
   function advance(direction){
-    const target=(direction>0?nextFrame:previousFrame)?.pageUrl;
-    if(!target){
-      if(!frame && current()){
-        if(visits[index+direction]){index+=direction;load();}
-        else if(direction>0){const discovered=another();if(discovered)navigate(discovered);}
-      }
-      return;
-    }
-    if(visits[index+direction]===target)index+=direction;
-    else{
-      bag=bag.filter(url=>url!==site(target)?.base);
-      if(direction>0)push(target);
-      else{visits.unshift(target);places.unshift(undefined);index=0;}
-    }
-    load();
+    const url=destination(direction);
+    if(!url){msg('No more sites in this selection.');return false;}
+    if(stations[station+direction])activateStation(station+direction);
+    else if(direction<0){
+      stations.unshift(newStation(url));activateStation(0);
+    }else return navigate(url);
+    load();return true;
   }
-  function forward(){advance(1);}
-  function back(){if(index>0)advance(-1);}
+  function historyStep(step){
+    index+=step;stations[station].index=index;load();
+  }
+  function forward(){if(index<visits.length-1)historyStep(1);else advance(1);}
+  function back(){if(index>0)historyStep(-1);else if(station>0)advance(-1);}
   window.addEventListener('message',e=>{
     const page=[frame,previousFrame,nextFrame].find(p=>p && e.source===p.contentWindow);
     if(!page || e.origin!==new URL(page.src).origin || !e.data)return;
@@ -229,9 +268,10 @@
         if(url!==current()){page.pageUrl=url;push(url);load();return;}
         remember(url);
       }
-      const entry=index+Number(page.dataset.slot);
-      if(visits[entry]===url && places[entry])send(page,{surfer:'restore-place',url:d.url,place:places[entry]});
+      const entry=stations[station+Number(page.dataset.slot)];
+      if(entry?.visits[entry.index]===url && entry.places[entry.index])send(page,{surfer:'restore-place',url:d.url,place:entry.places[entry.index]});
       configurePage(page,page===frame);
+      if(page===frame)warm();
       return;
     }
     if(page!==frame)return;
@@ -276,6 +316,10 @@
     if(!url)return;
     const display=publicLink(url);
     if(prefs.launch==='resume')store('yester.last-page',display);
+    const row=site(url);
+    if(row?.updated && (follows[row.base] || follows[row.creatorKey]) && row.updated>(seenEditions[row.base]||0)){
+      seenEditions[row.base]=row.updated;store('yester.seen-editions',seenEditions);
+    }
     if(!prefs.log)return;
     const title=pageName(url);
     if(recent[0]?.url===display && recent[0].title===title)return;
@@ -284,27 +328,50 @@
   }
   function showLibrary(section){
     librarySection=section;
-    const travel=section==='recent',rows=travel?recent:saved;
+    const row=site(current()),travel=section==='recent';
+    for(const [id,key,label] of [['follow-site',row?.base,'site'],['follow-creator',row?.creatorKey,'creator']]){
+      const button=$(id);button.disabled=!row?.listed || !key;
+      button.textContent=(follows[key]?'Unfollow ':'Follow ')+(label==='creator'?(row?.creator||label):label);
+      button.setAttribute('aria-pressed',String(!!follows[key]));
+      button.onclick=()=>{
+        if(follows[key])delete follows[key];else follows[key]={since:Date.now(),label:label==='site'?row.title:row.creator};
+        store('yester.follows',follows);showLibrary(section);
+      };
+    }
+    $('updates-heading').hidden=section!=='updates';
+    $('show-following').setAttribute('aria-pressed',String(section==='following'));
+    $('show-updates').setAttribute('aria-pressed',String(section==='updates'));
+    let rows=travel?recent:saved;
+    if(section==='updates')rows=[...catalog.values()].filter(r=>{
+      const subscriptions=[follows[r.base],follows[r.creatorKey]].filter(Boolean);
+      return r.listed && subscriptions.length && r.updated>Math.max(seenEditions[r.base]||0,Math.min(...subscriptions.map(f=>f.since)));
+    }).sort((a,b)=>b.updated-a.updated).map(r=>({title:r.title,url:r.updateUrl||r.base}));
+    if(section==='following')rows=Object.entries(follows).map(([key,f])=>({title:f.label,key,url:catalog.get(key)?.base ||
+      [...catalog.values()].find(r=>r.creatorKey===key)?.base}));
+
     $('show-saved').setAttribute('aria-pressed',String(!travel));
     $('show-recent').setAttribute('aria-pressed',String(travel));
     $('clear-recent').hidden=!travel || !rows.length;
     $('saved-list').replaceChildren();
     $('empty').hidden=!!rows.length;
     $('empty').textContent=travel?(prefs.log?'No pages in the travel log yet.':'The travel log is switched off in Settings.'):'No bookmarks yet.';
+    if(section==='updates')$('empty').textContent=Object.keys(follows).length?'You’re caught up.':'Follow a site or creator to see new editions here.';
+    if(section==='following')$('empty').textContent='No subscriptions on this device yet.';
     for(const entry of rows){
       const li=document.createElement('li'),go=document.createElement('button');
       const title=document.createElement('span'),path=document.createElement('span');
       title.className='visit-label';title.textContent=entry.title;
-      path.className='visit-path';path.textContent=publicLink(clean(entry.url)).slice(8);
+      path.className='visit-path';path.textContent=entry.key?.startsWith('/creators/')?'Creator subscription':entry.url?publicLink(clean(entry.url)).slice(8):'Site subscription';
       go.append(title,path);
-      go.onclick=()=>{shelf.close();navigate(entry.url);};
+      go.disabled=!entry.url;go.onclick=()=>{shelf.close();navigate(entry.url);};
       li.append(go);
-      if(!travel){
+      if(section==='saved' || section==='following'){
         const remove=document.createElement('button');remove.textContent='Remove';
-        remove.setAttribute('aria-label','Remove bookmark for '+entry.title);
+        remove.setAttribute('aria-label','Remove '+entry.title);
         remove.onclick=()=>{
-          saved=saved.filter(b=>b!==entry);store('yester.bookmarks',saved);
-          showLibrary('saved');update();
+          if(entry.key){delete follows[entry.key];store('yester.follows',follows);}
+          else{saved=saved.filter(b=>b!==entry);store('yester.bookmarks',saved);}
+          showLibrary(section);update();
           ($('saved-list').querySelector('button')||$('show-saved')).focus();
         };
         li.append(remove);
@@ -312,6 +379,8 @@
       $('saved-list').append(li);
     }
   }
+  $('show-updates').onclick=()=>showLibrary('updates');
+  $('show-following').onclick=()=>showLibrary('following');
   $('show-saved').onclick=()=>showLibrary('saved');
   $('show-recent').onclick=()=>showLibrary('recent');
   $('clear-recent').onclick=()=>{recent=[];store('yester.travel-log',recent);showLibrary('recent');$('show-recent').focus();};
@@ -322,9 +391,40 @@
     if(!store('yester.bookmarks',saved))msg('Bookmarks only available during this visit.');
     update();
   };
-  $('bookmarks').onclick=()=>{showLibrary(librarySection);shelf.showModal();};
+  $('bookmarks').onclick=()=>{showLibrary(librarySection);shelf.showModal();refreshDirectory().catch(()=>{});};
+  function tune(key){
+    const row=site(current());if(!row?.listed || tuning[key].includes(row.base))return;
+    const original=stations[station];
+    let oldForward=[];
+    tuning[key].push(row.base);store('yester.'+key,tuning[key]);feed.queue=[];
+    if(key==='skips'){
+      // Explicit skips branch away from any forward history.
+      oldForward=stations.splice(station+1);warm();advance(1);
+    }else warm();
+    undo=()=>{
+      tuning[key]=tuning[key].filter(base=>base!==row.base);store('yester.'+key,tuning[key]);
+      feed.queue=[];
+      if(key==='skips' && stations.includes(original)){
+        const i=stations.indexOf(original);
+        if(oldForward.length)stations.splice(i+1,Infinity,...oldForward);
+        activateStation(i);load();
+      }else warm();
+    };
+    $('undo-feed').hidden=false;update();msg(key==='likes'?'More sites like '+row.title+'.':'Skipped '+row.title+'.');
+  }
+  $('reset-tuning').onclick=()=>{
+    tuning.likes=[];tuning.skips=[];store('yester.likes',[]);store('yester.skips',[]);
+    feed.queue=[];undo=null;$('undo-feed').hidden=true;
+    if(current()){warm();update();}else{viewport.querySelector('.retry-feed')?.remove();start();}
+    $('settings-result').textContent='Discovery tuning reset';
+  };
+  $('like').onclick=()=>tune('likes');$('skip').onclick=()=>tune('skips');
+  $('undo-feed').onclick=()=>{undo?.();undo=null;$('undo-feed').hidden=true;update();msg('Undone.');};
+  $('full-browser').onclick=()=>{if(nativeFeed && current())window.ReactNativeWebView.postMessage(JSON.stringify({type:'browser',ticket:window.yesterTicket,url:publicLink(current())}));};
   $('share').onclick=async()=>{
-    const url=publicLink(current());
+    const shareLink=viewerUrl(current());shareLink.searchParams.set('shared','1');
+    const url=shareLink.href;
+    if(nativeFeed){window.ReactNativeWebView.postMessage(JSON.stringify({type:'share',ticket:window.yesterTicket,url}));return;}
     try{if(navigator.share)return await navigator.share({url,title:site(current())?.title||'YESTER'});
       await navigator.clipboard.writeText(url);msg('Page link copied.');}
     catch(error){if(error.name==='AbortError')return;$('share-url').value=url;$('share-box').showModal();$('share-url').select();}
@@ -379,15 +479,19 @@
   grip.addEventListener('pointerdown',e=>{
     if(!e.isPrimary || e.button!==0)return;
     clearTimeout(idleTimer);
-    handleStart={id:e.pointerId,y:e.clientY};
+    handleStart={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp};
     handleDragged=false;
     grip.setPointerCapture(e.pointerId);
   });
-  grip.addEventListener('pointermove',e=>{
-    if(handleStart?.id!==e.pointerId || handleDragged)return;
-    const dy=e.clientY-handleStart.y;
-    if(Math.abs(dy)>=12){handleDragged=true;setBar(dy<0);}
+  grip.addEventListener('pointerup',e=>{
+    if(handleStart?.id!==e.pointerId)return;
+    const dy=e.clientY-handleStart.y,dx=e.clientX-handleStart.x,ms=Math.max(1,e.timeStamp-handleStart.time);
+    handleDragged=Math.max(Math.abs(dy),Math.abs(dx))>=12;
+    if(!handleDragged || Math.abs(dy)<=Math.abs(dx))return;
+    if(prefs.gestures && dy<=-34 && ms<=300 && -dy/ms>=.55){if(advance(1))tick();}
+    else setBar(dy<0);
   });
+  grip.addEventListener('pointercancel',()=>{handleDragged=true;});
   grip.addEventListener('lostpointercapture',()=>{handleStart=null;activity();});
   grip.addEventListener('click',e=>{
     if(!handleDragged || e.detail===0)setBar($('bar').hidden);
@@ -400,8 +504,7 @@
   window.addEventListener('ring-preference',e=>{
     if(e.detail==='gestures'){cancelTurn();configureGestures();}
     if(e.detail==='edition' && frame){
-      if(!visits[index-1]){previousFrame?.remove();previousFrame=null;}
-      if(!visits[index+1]){nextFrame?.remove();nextFrame=null;}
+      cancelTurn();
       warm();
     }
   });
@@ -427,47 +530,46 @@
   });
   const explicit=clean(new URLSearchParams(location.search).get('url')||'');
   const previous=prefs.launch==='resume' && clean(read('yester.last-page',''));
-  let releaseFirstPage,directoryFailed=false;
-  const firstPage=new Promise(resolve=>{releaseFirstPage=resolve;});
-  (async()=>{
-    let cursor;
-    do {
-      const u=new URL('/api/directory',host);if(playableMode)u.searchParams.set('cap','playable');if(cursor)u.searchParams.set('cursor',cursor);
-      const data=await window.fetchGrubDirectoryPage(u.href);
-      for(const m of data.sites){
-        if(!/^[a-z0-9-]{1,40}$/.test(m.slug))continue;
-        const base=host+'/members/'+m.slug+'/';
-        if((m.capabilities||[]).includes('playable'))playableSites.add(base);
-        if(catalog.has(base))continue;
-        catalog.set(base,{base,title:m.title,sound:''});
-        if(bag.length && (!playableMode || playableSites.has(base)) && site(current())?.base!==base)bag.push(base);
+  let refreshing;
+  function refreshDirectory(){
+    if(refreshing)return refreshing;
+    refreshing=(async()=>{
+      const rows=[],cursors=new Set();let cursor;
+      do{
+        const u=new URL('/api/directory',host);if(cursor)u.searchParams.set('cursor',cursor);
+        const data=await window.fetchGrubDirectoryPage(u.href);
+        rows.push(...data.sites);cursor=data.nextCursor;
+        if(cursor && cursors.has(cursor))throw Error('Repeated directory page.');
+        cursors.add(cursor);
+      }while(cursor);
+      for(const row of catalog.values())row.listed=false;
+      for(const m of rows){
+        if(m.listed!==true || !/^[a-z0-9-]{1,40}$/.test(m.slug))continue;
+        const base=host+'/members/'+m.slug+'/',update=clean(m.updateUrl||'');
+        catalog.set(base,{base,title:m.title,creator:m.creator,creatorKey:m.creatorUrl,updated:Date.parse(m.updatedAt)||0,
+          subjects:[...new Set([...(m.categories||[]),...(m.tags||[]),...(m.keywords||[]).slice(0,3)])],
+          playable:(m.capabilities||[]).includes('playable'),listed:true,updateUrl:baseOf(update)===base?update:base,
+          sound:catalog.get(base)?.sound||''});
       }
-      if(!playableMode || (explicit?playableSites.has(site(explicit)?.base):playableSites.size))releaseFirstPage();
-      cursor=data.nextCursor;
-    }while(cursor);
-    warm();update();
-  })().catch(()=>{directoryFailed=true;}).finally(releaseFirstPage);
-  if(playableMode){
-    document.title='Sites with games · YESTER';
-    msg('Finding playable member sites…');
-    firstPage.then(()=>{
-      const start=explicit && playableSites.has(site(explicit)?.base)?explicit:another();
-      if(start)navigate(start);
-      else{
-        msg(directoryFailed?'Could not reach Grub.':'There are no listed playable sites yet.');
-        $('next').disabled=true;
-        const retry=document.createElement('button');retry.textContent='Reload directory';retry.onclick=()=>location.reload();
-        $('view').replaceChildren(retry);
-      }
-    });
-  }else if(explicit || previous)navigate(explicit || previous);
-  else{
-    msg('Finding a member site…');update();
-    // New visitors get the live directory on their first shuffle. A slow/offline
-    // directory still leaves the bundled neighborhood available immediately after.
-    Promise.race([firstPage,new Promise(resolve=>setTimeout(resolve,1000))]).then(()=>{
-      if(!current())navigate(another());
-    });
+      if(current() && (frame?.ready || frame?.loaded))remember(current());
+      if(current()){warm();update();}if(shelf.open)showLibrary(librarySection);
+    })().finally(()=>{refreshing=null;});
+    return refreshing;
   }
+  if(explicit)navigate(explicit);
+  else msg('Tuning in to Grub…');
+  async function start(){
+    try{
+      await refreshDirectory();
+      if(current())return;
+      const resume=site(previous);
+      const base=resume?.listed && (mode!=='playable'||resume.playable)?previous:destination(1);
+      if(base){navigate(base);return;}
+      msg('No sites in this selection. Try a different Discover mode.');
+    }catch{if(current())return;msg('Grub is offline.');}
+    const retry=document.createElement('button');retry.className='retry-feed';retry.textContent='Retry discovery';
+    retry.onclick=()=>{retry.remove();start();};viewport.append(retry);
+  }
+  start();
   if(prefs.fold && matchMedia('(max-width: 640px)').matches)setBar(false);
 })();

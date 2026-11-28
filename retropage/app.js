@@ -1664,11 +1664,16 @@
     dialog('Publish to YesterSites',[
       {name:'title',label:'Site name',value:doc.title,maxLength:80,required:true},
       {name:'slug',label:'Site address',value:doc.slug||suggested,maxLength:40,required:true},
+      {name:'grubDescription',label:'Grub directory description',value:doc.grubDescription||'',maxLength:180},
+      {name:'updatePage',type:'select',label:'Send followers to',value:doc.updatePage||'home',options:[
+        ['home','Homepage'],...(doc.pages||[]).map(p=>[p.page_id,p.title]),
+        ...[doc,...doc.pages||[]].flatMap(p=>(p.bbsScreen||[]).filter(b=>b.bulletin?.id).map(b=>['bbs:'+b.bulletin.id,'Bulletin · '+(b.bulletin.title||b.text||p.title)]))
+      ]},
       ...topicFields(doc,true),
       {name:'listed',label:'List my site in the YesterSites directory',type:'checkbox',value:doc.listed},
       {note:'Your pages and pictures publish together. New webmasters can create an account when they publish.'}
     ],v=>{
-      const project=M.normalize({...doc,...selectedTopics(v,true),title:v.title.trim(),slug:v.slug.trim().toLowerCase(),listed:v.listed});
+      const project=M.normalize({...doc,...selectedTopics(v,true),updatePage:v.updatePage||'home',grubDescription:v.grubDescription.trim(),title:v.title.trim(),slug:v.slug.trim().toLowerCase(),listed:v.listed});
       if(!project.title || (!project.items.length && !project.bbsScreen?.length))throw Error('Add a title and a page object or BBS block before publishing.');
       const data=JSON.stringify(project);
       if(new Blob([data]).size>16*1024*1024)throw Error('Reduce this project below 16 MiB before publishing.');
@@ -1676,7 +1681,7 @@
       form.method='post';form.enctype='text/plain';form.action=service+'/api/editor/handoff';form.target='_blank';form.rel='noopener';form.hidden=true;
       field.name='project';field.value=data;form.append(field);document.body.append(form);
       form.submit();form.remove();
-      Object.assign(doc,{title:project.title,slug:project.slug,listed:project.listed,categories:project.categories,tags:project.tags});record('Opened the publishing window.');
+      Object.assign(doc,{updatePage:project.updatePage,grubDescription:project.grubDescription,title:project.title,slug:project.slug,listed:project.listed,categories:project.categories,tags:project.tags});record('Opened the publishing window.');
     },'Publish site');
     const field=$('dialog-fields').querySelector('[name=slug]'),notice=node('output','address-check');
     notice.setAttribute('aria-live','polite');field.after(notice);

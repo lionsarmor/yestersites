@@ -52,3 +52,19 @@ dialog{color:#202027;background:var(--face);border:2px outset var(--light);paddi
 #dock-handle:focus-visible {outline: 2px dotted var(--title); outline-offset: -5px}
 #dock-handle:active {filter: brightness(.97)}
 @media (pointer: coarse) {#dock-handle {height: 44px}}
+.feed-controls{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-block:3px;padding:3px 5px;border:1px solid var(--shade);box-shadow:inset 1px 1px var(--light);background:var(--frame-surface,var(--face));color:var(--line)}
+.feed-dial,.feed-keys,.subscription-keys{display:flex;align-items:center;gap:3px}
+.feed-dial{font:bold 12px Tahoma,Arial,sans-serif;color:#171820;padding:2px 4px;background:var(--light);border:1px inset var(--shade)}
+.feed-dial select{font:inherit;color:#181820;background:#faf7ea}
+.feed-keys button{display:inline-flex;align-items:center;justify-content:center;gap:4px;font:bold 12px Tahoma,Arial,sans-serif;background:var(--face);color:#14161b}
+#bar .feed-keys .glyph{transform:scale(.75);margin:-2px}
+.feed-keys .stamp{display:inline-block;width:15px;height:15px;background-image:url(feed-keys.png);background-size:30px 15px;image-rendering:pixelated}
+.stamp.skip{background-position:-15px 0}
+.subscription-keys{margin:8px;flex-wrap:wrap}
+.subscription-keys button:disabled{display:none}
+#updates-heading{font-weight:bold;margin:10px}
+#shelf .library-nav{flex-wrap:wrap}
+@media(max-width:550px){.feed-controls{gap:3px;padding:2px}.feed-dial{font-size:0;padding:0}.feed-dial select{font:12px Tahoma,Arial,sans-serif;max-width:93px;min-height:32px}.feed-keys{flex:1}.feed-keys button{min-height:34px;flex:auto;padding:2px}.feed-controls #undo-feed{min-height:32px}}
+.retry-feed{position:relative;margin:1em}
+#full-browser,#open-app:not([hidden]),#reset-tuning{margin:4px 8px;padding:5px 7px}
+.feed-controls #open-app:not([hidden]){margin:0;color:#142a52;background:#faf5db;border:1px outset var(--light);font:bold 12px Tahoma,Arial,sans-serif}
