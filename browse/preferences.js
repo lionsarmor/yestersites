@@ -53,10 +53,8 @@
     try { localStorage.setItem(key, JSON.stringify(value)); get('settings-result').textContent='Saved on this device'; }
     catch { get('settings-result').textContent='Changes last for this visit'; }
   }
-  const picker = get('frames'), select = get('theme');
+  const picker = get('frames');
   for (const [key, name, description] of frames) {
-    const option = new Option(name, key);
-    select.add(option);
     const tile = document.createElement('label');
     tile.className='frame-card'; tile.dataset.skin=key;
     const radio=document.createElement('input');
@@ -74,12 +72,11 @@
   }
   function applyFrame(key, save) {
     if (!frames.some(row=>row[0]===key))key='win31';
-    document.body.dataset.theme=key; select.value=key;
+    document.body.dataset.theme=key;
     for(const radio of picker.querySelectorAll('input'))radio.checked=radio.value===key;
     if(save)store('yester.theme',key);
   }
   applyFrame(read('yester.theme','win31'),false);
-  select.addEventListener('change',()=>applyFrame(select.value,true));
   const panel=get('settings'),tabs=[get('frames-tab'),get('browsing-tab')];
   get('settings-open').onclick=()=>panel.showModal();
   get('settings-done').onclick=()=>panel.close();
