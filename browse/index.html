@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>YESTER · YesterSites</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="surfer.css?v=side-keys1"><script defer src="../crawler/members.js"></script><link rel="stylesheet" href="frames.css?v=pigeon"><link rel="stylesheet" href="dock.css?v=rail2"><script defer src="preferences.js?v=side-keys1"></script><script defer src="../crawler/directory-fetch.js"></script><script defer src="feed.js?v=1"></script><script defer src="surfer.js?v=side-keys1"></script><script defer src="/assets/member-links.js"></script><link rel="stylesheet" href="/assets/member-nav.css"><script defer src="/assets/member-nav.js"></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>YESTER · YesterSites</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="surfer.css?v=side-keys1"><script defer src="../crawler/members.js"></script><link rel="stylesheet" href="frames.css?v=pigeon"><link rel="stylesheet" href="dock.css?v=buddy1"><script defer src="preferences.js?v=side-keys1"></script><script defer src="../crawler/directory-fetch.js"></script><script defer src="feed.js?v=1"></script><script defer src="surfer.js?v=buddy1"></script><script defer src="/assets/member-links.js"></script><link rel="stylesheet" href="/assets/member-nav.css"><script defer src="/assets/member-nav.js"></script></head>
 <body data-theme="win31">
 <header class="surfer-title"><a class="brand" href="/" aria-label="YesterSites home" title="YesterSites home"><i class="frame-emblem" aria-hidden="true"></i></a><strong>YESTER</strong><span id="caption"></span><span class="ys-members" data-member-nav><a data-signin href="https://yestersites-webring.jamesmweeksjr.chatgpt.site/signin/">Sign in</a><a data-join href="https://yestersites-webring.jamesmweeksjr.chatgpt.site/signup/">Join</a><details data-account hidden><summary><span data-handle>Account</span></summary><span class="ys-menu"><a href="https://yestersites-webring.jamesmweeksjr.chatgpt.site/account/">My Sites</a><a href="https://yestersites-webring.jamesmweeksjr.chatgpt.site/account/profile/">My profile</a><a href="https://yestersites-webring.jamesmweeksjr.chatgpt.site/signout/">Sign out</a></span></details></span></header>
 <main id="view" aria-label="Website"><noscript>YESTER needs JavaScript. <a href="/text.html">Browse the text directory</a>.</noscript>
@@ -65,6 +65,14 @@
   </section>
   <div class="settings-foot"><output id="settings-result" aria-live="polite">Saved on this device</output><button type="button" id="settings-done">Done</button></div>
 </dialog>
-<dialog id="share-box"><form method="dialog"><strong>Share this page</strong><button>Close</button></form><label>Copy this link <input id="share-url" readonly></label></dialog>
+<dialog id="share-box" aria-labelledby="share-heading">
+<form method="dialog" class="window-head"><i class="frame-emblem" aria-hidden="true"></i><strong id="share-heading">Share this page</strong><button aria-label="Close share sheet">×</button></form>
+<div class="share-body"><strong id="share-title"></strong><div id="share-address" dir="ltr"></div>
+<div class="toolset share-actions">
+<button type="button" id="copy-page"><i class="glyph g-shelf" aria-hidden="true"></i><span>Copy link</span></button>
+<button type="button" id="system-share"><i class="glyph g-share" aria-hidden="true"></i><span>Share via…</span></button>
+<button type="button" id="buddy-share"><i class="glyph g-next" aria-hidden="true"></i><span>Send to a buddy</span></button>
+</div><output id="share-result" role="status"></output><label id="manual-copy" hidden>Copy this link<input id="share-url" readonly></label></div>
+</dialog>
 <audio id="radio" preload="none" loop></audio>
 </body></html>

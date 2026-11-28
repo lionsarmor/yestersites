@@ -99,3 +99,14 @@ body[data-theme] .compact-dock button:focus-visible {outline:2px dotted currentC
 /* Adjacent live frames extend beyond this viewport. Focus on a side key must
    never scroll the clipping container sideways into the preload area. */
 #view {overflow:clip}
+
+#share-box {box-sizing:border-box;width:min(24rem,calc(100vw - 1.5rem));max-height:90dvh;padding:0;background:var(--face,#d4d1c7);color:inherit;border:3px ridge var(--light,#fff)}
+#share-box .window-head {display:flex;align-items:center;gap:.5rem;background:var(--title,#263762);color:#fff;padding:.25rem .45rem;margin:0}
+#share-box .window-head button {margin-left:auto;min-width:32px;min-height:32px}
+.share-body {padding:.7rem}
+#share-address {margin:.35rem 0 .65rem;padding:.4rem;background:var(--paper,#fffdeb);border:2px inset var(--light,#eee);font:13px/1.4 monospace;overflow-wrap:anywhere;max-height:5rem;overflow:auto}
+#share-box .share-actions {display:grid;grid-template-columns:1fr;gap:.3rem}
+#share-box .share-actions button {display:flex;align-items:center;gap:.65rem;text-align:left;min-height:42px;padding:.3rem .75rem;font-weight:bold}
+#share-box .share-actions [hidden],#share-box [hidden]{display:none}
+#share-result:not(:empty){display:block;margin-top:.5rem}
+#manual-copy input {width:100%;box-sizing:border-box}
