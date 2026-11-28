@@ -110,3 +110,6 @@ body[data-theme] .compact-dock button:focus-visible {outline:2px dotted currentC
 #share-box .share-actions [hidden],#share-box [hidden]{display:none}
 #share-result:not(:empty){display:block;margin-top:.5rem}
 #manual-copy input {width:100%;box-sizing:border-box}
+#share-box {background:var(--menu-face,var(--frame-surface));color:var(--menu-ink,#222)}
+#share-box .share-actions button {flex-direction:row;justify-content:flex-start}
+#share-box #share-address {background:#fff9e8;color:#202431}
