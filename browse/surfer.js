@@ -262,6 +262,7 @@
     if(!lastPainted && old && old!==frame && (old.ready||old.loaded) && !frame.ready && !frame.loaded){
       lastPainted=old;old.classList.add('held-page');old.inert=true;old.setAttribute('aria-hidden','true');
     }
+    if(lastPainted && ![frame,previousFrame,nextFrame].includes(lastPainted))position(lastPainted,3);
     for(const page of candidates)if(page!==lastPainted)page.remove();
     if(frame.ready||frame.loaded)uncover();
     if(old!==frame && old?.isConnected)configurePage(old,false);
