@@ -1,9 +1,16 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>YESTER · YesterSites</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="surfer.css?v=compact-keys1"><script defer src="../crawler/members.js"></script><link rel="stylesheet" href="frames.css?v=pigeon"><link rel="stylesheet" href="dock.css?v=1"><script defer src="preferences.js?v=compact-keys1"></script><script defer src="../crawler/directory-fetch.js"></script><script defer src="feed.js?v=1"></script><script defer src="surfer.js?v=compact-keys1"></script><script defer src="/assets/member-links.js"></script><link rel="stylesheet" href="/assets/member-nav.css"><script defer src="/assets/member-nav.js"></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>YESTER · YesterSites</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="surfer.css?v=side-keys1"><script defer src="../crawler/members.js"></script><link rel="stylesheet" href="frames.css?v=pigeon"><link rel="stylesheet" href="dock.css?v=rail1"><script defer src="preferences.js?v=side-keys1"></script><script defer src="../crawler/directory-fetch.js"></script><script defer src="feed.js?v=1"></script><script defer src="surfer.js?v=side-keys1"></script><script defer src="/assets/member-links.js"></script><link rel="stylesheet" href="/assets/member-nav.css"><script defer src="/assets/member-nav.js"></script></head>
 <body data-theme="win31">
 <header class="surfer-title"><a class="brand" href="/" aria-label="YesterSites home" title="YesterSites home"><i class="frame-emblem" aria-hidden="true"></i></a><strong>YESTER</strong><span id="caption"></span><span class="ys-members" data-member-nav><a data-signin href="https://yestersites-webring.jamesmweeksjr.chatgpt.site/signin/">Sign in</a><a data-join href="https://yestersites-webring.jamesmweeksjr.chatgpt.site/signup/">Join</a><details data-account hidden><summary><span data-handle>Account</span></summary><span class="ys-menu"><a href="https://yestersites-webring.jamesmweeksjr.chatgpt.site/account/">My Sites</a><a href="https://yestersites-webring.jamesmweeksjr.chatgpt.site/account/profile/">My profile</a><a href="https://yestersites-webring.jamesmweeksjr.chatgpt.site/signout/">Sign out</a></span></details></span></header>
-<main id="view" aria-label="Website"><noscript>YESTER needs JavaScript. <a href="/text.html">Browse the text directory</a>.</noscript></main>
-<div class="dock-handle-slot"><button type="button" id="dock-handle" aria-controls="bar" aria-expanded="true" aria-label="Browser toolbar" title="Click or drag to fold the toolbar"></button></div>
+<main id="view" aria-label="Website"><noscript>YESTER needs JavaScript. <a href="/text.html">Browse the text directory</a>.</noscript>
+<aside id="page-keys" class="toolset" aria-label="Page actions">
+    <button type="button" id="like" aria-label="Like this site" title="Like this site" aria-pressed="false"><i class="key-icon heart" aria-hidden="true"></i><span>More like this</span></button>
+    <button type="button" id="mark" aria-pressed="false"><i class="key-icon ribbon" aria-hidden="true"></i><span>Save</span></button>
+  <button type="button" id="sound"><i class="glyph g-mute" aria-hidden="true"></i><span>Sound</span></button>
+  <button type="button" id="share" title="Share this page" aria-label="Share this page"><i class="glyph g-share" aria-hidden="true"></i><span>Share</span></button>
+</aside>
+<output id="status" class="visually-hidden" aria-live="polite"></output></main>
+<div class="dock-handle-slot"><button type="button" id="dock-handle" aria-controls="bar page-keys" aria-expanded="true" aria-label="Browser toolbar" title="Click or drag to fold the toolbar"></button></div>
 <nav id="bar" aria-label="Browser controls">
 <div class="controls compact-dock">
   <div class="toolset" role="group" aria-label="Navigation">
@@ -11,9 +18,7 @@
     <button type="button" id="next"><i class="glyph g-next" aria-hidden="true"></i><span>Next</span></button>
   </div>
   <form id="address-form" class="url-well"><img src="globe.png" width="18" height="18" alt=""><input id="address" type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Website address"><span id="display-address" aria-hidden="true"></span><button type="button" id="stop"><i class="glyph g-stop" aria-hidden="true"></i><span class="visually-hidden">Stop</span></button><button type="submit" id="go" aria-label="Go to address">Go</button></form>
-  <div class="toolset" role="group" aria-label="Page actions">
-    <button type="button" id="like" aria-label="Like this site" title="Like this site" aria-pressed="false"><i class="key-icon heart" aria-hidden="true"></i></button>
-    <button type="button" id="mark" aria-pressed="false"><i class="key-icon ribbon" aria-hidden="true"></i><span>Save</span></button>
+  <div class="toolset" role="group" aria-label="Browser menu">
     <button type="button" id="more" aria-label="More" aria-controls="more-panel" popovertarget="more-panel"><b aria-hidden="true">▴</b><span>More</span></button>
   </div>
 </div>
@@ -23,11 +28,9 @@
   <button type="button" id="undo-feed" hidden>Undo skip</button>
   <hr>
   <button type="button" id="bookmarks"><i class="glyph g-shelf" aria-hidden="true"></i>Library</button>
-  <button type="button" id="share"><i class="glyph g-share" aria-hidden="true"></i>Share page</button>
-  <button type="button" id="sound"><i class="glyph g-mute" aria-hidden="true"></i><span>Sound</span></button>
   <button type="button" id="settings-open" aria-haspopup="dialog" aria-controls="settings"><i aria-hidden="true">⚙</i>Settings</button>
 </div>
-<output id="status" class="visually-hidden" aria-live="polite"></output></nav>
+</nav>
 <dialog id="shelf" aria-labelledby="shelf-title">
   <form method="dialog" class="window-head"><strong id="shelf-title">YESTER library</strong><button value="close" aria-label="Close library">×</button></form>
   <div class="library-nav" role="group" aria-label="Library section"><button id="show-saved" type="button" aria-pressed="true">Bookmarks</button><button id="show-following" type="button" aria-pressed="false">Following</button><button id="show-updates" type="button" aria-pressed="false">Updates</button><button id="show-recent" type="button" aria-pressed="false">Travel log</button></div>
@@ -52,7 +55,7 @@
     <button id="reset-tuning" type="button">Reset likes and skipped sites</button>
     <fieldset><legend>Navigation and sound</legend>
       <label><input id="gestures" type="checkbox"> Roll sideways on empty space to browse sites. Flick the ribbed grip up for the next site, or pull slowly to open the toolbar.</label>
-      <label><input id="idle" type="checkbox"> Hide toolbar after six idle seconds</label>
+      <label><input id="idle" type="checkbox"> Hide the toolbar and page actions after six idle seconds</label>
       <label><input id="tactile" type="checkbox"> Tactile click when a swipe turns the page (supported devices)</label>
       <label><input id="fold" type="checkbox"> Start with the toolbar folded on phones</label>
       <label><input id="quiet" type="checkbox"> Start each visit with site players muted</label>

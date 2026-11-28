@@ -39,7 +39,7 @@ body[data-theme] .compact-dock button:focus-visible {outline:2px dotted currentC
 #more-panel i {width:24px;text-align:center;font-style:normal}
 #more-panel .skip {height:15px;background:url(feed-keys.png) center right / 30px 15px no-repeat;width:15px;margin-inline:4.5px}
 .visually-hidden {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#bar #status.notice {position:absolute;bottom:100%;left:4px;z-index:3;padding:5px 8px;color:var(--menu-ink,#20252a);background:var(--menu-face,var(--face));border:1px outset var(--light);pointer-events:none}
+#view #status.notice {position:absolute;bottom:4px;left:4px;z-index:3;padding:5px 8px;color:var(--menu-ink,#20252a);background:var(--menu-face,var(--face));border:1px outset var(--light);pointer-events:none}
 @media(max-width:720px){
   .compact-dock {gap:3px}
   .compact-dock .toolset {gap:1px}
@@ -59,3 +59,40 @@ body[data-theme] .compact-dock button:focus-visible {outline:2px dotted currentC
 }
 #more-panel {z-index:5}
 #more-panel[hidden] {display:none}
+
+/* The side keys belong to the browser. Only the molded case intercepts a tap. */
+#page-keys {
+  --case:var(--frame-surface,var(--face));--case-edge:var(--line);
+  position:absolute;z-index:2;right:0;bottom:clamp(6px,5vh,54px);
+  width:64px;max-height:calc(100% - 12px);overflow-y:auto;overscroll-behavior:contain;
+  display:flex;flex-direction:column;align-items:stretch;gap:3px;
+  margin:0;padding:7px 4px 7px 5px;
+  border:1px solid var(--case-edge);border-right:0;border-radius:8px 0 0 8px;
+  background:var(--case);box-shadow:inset 1px 1px var(--light),inset 0 -2px var(--shade),-2px 2px 0 #17182366;
+}
+#page-keys[hidden] {display:none}
+#page-keys button {
+  display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;min-width:0;min-height:47px;width:100%;padding:3px 1px;
+  font-size:11px;font-weight:bold;line-height:1.05;text-align:center;touch-action:manipulation
+}
+#page-keys button span {max-width:48px}
+#page-keys .glyph {width:24px;height:24px}
+#page-keys button[aria-pressed=true] {outline:0;box-shadow:inset 1px 2px var(--shade),inset -1px -1px var(--light)}
+#page-keys button:focus-visible {outline:2px dashed currentColor;outline-offset:-4px}
+[data-theme=bubble] #page-keys {--case:linear-gradient(105deg,#f5f4ff 0%,#cac4ef 12%,#aea3d7 32%,#dbd5f2 76%,#aaa1ca);--case-edge:#706390;border-radius:23px 0 0 20px;padding-block:11px}
+[data-theme=amber] #page-keys {--case:linear-gradient(90deg,#322820,#6d5237 10%,#4c392c 23%,#392b20);--case-edge:#241b13}
+[data-theme=amber] #page-keys button {color:#ffd18b;background:linear-gradient(#413328,#302920 75%,#443524);border-color:#261c13;border-radius:3px}
+[data-theme=pigeon] #page-keys {--case:#d9d5d1 url(pigeon/housing.png);border-radius:3px 0 0 3px}
+[data-theme=pigeon] #page-keys button {background:#ded9d1 url(pigeon/key.png) center/100% 100%}
+[data-theme=win31] #page-keys {border-radius:0;border-left:2px ridge var(--light)}
+[data-theme=classic] #page-keys {--case:linear-gradient(90deg,#808778,#c0c5ad 11%,#a8b098);border-radius:6px 0 0 6px}
+[data-theme=real] #page-keys {--case:repeating-linear-gradient(0deg,#ffffff12 0 1px,transparent 1px 3px),linear-gradient(90deg,#475761,#aebbc3 13%,#7d909c)}
+[data-theme=atlas] #page-keys {--case:#d4ba8e;border:2px dashed #886e48;border-right:0}
+[data-theme=cinema] #page-keys {--case:linear-gradient(90deg,#513040,#713c4c,#472b38);border:3px double #c5a167;border-right:0}
+[data-theme=pocket] #page-keys {--case:linear-gradient(90deg,#786d83,#beafc6 14%,#a194a9);border-radius:16px 0 0 16px}
+[data-theme=teletext] #page-keys {--case:#152234;border-radius:0;border-left:3px solid #48c8cd}
+[data-theme=synth] #page-keys {--case:linear-gradient(90deg,#574660,#ae92b4 16%,#796681);border-radius:4px 0 0 9px}
+[data-theme=ledger] #page-keys {--case:repeating-linear-gradient(#f6f3db 0 8px,#dce9cf 8px 16px);border-radius:0;border-left:2px dotted #75816b}
+@media(max-height:470px){#page-keys {bottom:4px;gap:1px;padding-block:3px}#page-keys button {min-height:44px;gap:0}}
+@media(prefers-reduced-motion:no-preference){#page-keys:not([hidden]) {animation:unfold-keys 140ms ease-out}@keyframes unfold-keys {from {transform:translateX(100%)} to {transform:translateX(0)}}}
