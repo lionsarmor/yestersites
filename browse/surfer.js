@@ -160,6 +160,23 @@
   strip.className='page-strip';
   viewport.replaceChildren(strip);
   let previousFrame=null, nextFrame=null, turn=null, settle=null, handleStart=null;
+  const spares=new Map();
+  let lastPainted=null;
+  function uncover(){
+    if(!lastPainted)return;
+    lastPainted.classList.remove('held-page');
+    if(![frame,previousFrame,nextFrame].includes(lastPainted))lastPainted.remove();
+    lastPainted=null;
+  }
+  function isFresh(page){return !page.editionTime || !(site(page.pageUrl)?.updated>page.editionTime);}
+  function takeSpare(url,offset){
+    const page=spares.get(url);
+    if(page){
+      spares.delete(url);if(!isFresh(page)){page.remove();return null;}
+      position(page,offset);
+    }
+    return page;
+  }
   function send(page,data){
     page?.contentWindow?.postMessage(data,new URL(page.src).origin);
   }
@@ -178,14 +195,15 @@
     const page=document.createElement('iframe'),u=new URL(publicLink(url));
     u.searchParams.set('surfer','1');
     if(offset)u.searchParams.set('yester-standby','1');
-    page.pageUrl=url;
+    page.pageUrl=url;page.editionTime=site(url)?.updated||0;
     page.title=pageName(url);
     page.setAttribute('sandbox','allow-same-origin allow-scripts allow-forms allow-downloads allow-popups allow-popups-to-escape-sandbox');
     page.allow='autoplay; fullscreen *; gamepad *; picture-in-picture';
     position(page,offset);
     page.addEventListener('load',()=>{
       page.loaded=true;
-      if(page===frame){loading=false;update();msg('Ready');remember(current());warm();}
+      if(page===frame){uncover();loading=false;update();msg('Ready');remember(current());}
+      if(page.isConnected)warm();
     });
     page.src=u.href;
     strip.append(page);
@@ -216,23 +234,36 @@
     if(!frame)return;
     function neighbor(page,direction){
       const url=destination(direction);
-      if(page && page.pageUrl===url)return page;
-      page?.remove();
+      if(page && page.pageUrl===url && isFresh(page))return page;
+      if(page && page!==lastPainted)page.remove();
       if(!url || (conserve && !frame.ready && !frame.loaded))return null;
-      return makeFrame(url,direction);
+      return takeSpare(url,direction)||makeFrame(url,direction);
     }
     nextFrame=neighbor(nextFrame,1);previousFrame=neighbor(previousFrame,-1);
+    // Spend spare bandwidth only after the active page and the next turn have loaded.
+    const upcoming=feed.queue.map(url=>mode!=='playable' && prefs.edition==='text'?url+'text.html':url)
+      .filter(url=>![current(),nextFrame?.pageUrl,previousFrame?.pageUrl].includes(url)).slice(0,2);
+    for(const [url,page] of spares)if(!upcoming.includes(url) || !isFresh(page)){page.remove();spares.delete(url);}
+    if(conserve || !frame.loaded || !nextFrame?.loaded || turn || settle)return;
+    for(const url of upcoming){
+      if(!spares.has(url))spares.set(url,makeFrame(url,2));
+      if(!spares.get(url).loaded)break;
+    }
   }
   function load(reload=false){
     cancelTurn();
-    const url=current(),old=frame,candidates=[frame,previousFrame,nextFrame].filter(Boolean);
+    const url=current(),old=frame,candidates=[...new Set([frame,previousFrame,nextFrame,lastPainted].filter(Boolean))];
     function claim(url){
-      const i=candidates.findIndex(page=>page.pageUrl===url);
+      const i=candidates.findIndex(page=>page.pageUrl===url && isFresh(page));
       if(i!==-1)return candidates.splice(i,1)[0];
     }
-    frame=(!reload && claim(url)) || makeFrame(url,0);
+    frame=(!reload && (claim(url)||takeSpare(url,0))) || makeFrame(url,0);
     previousFrame=claim(destination(-1));nextFrame=claim(destination(1));
-    for(const page of candidates)page.remove();
+    if(!lastPainted && old && old!==frame && (old.ready||old.loaded) && !frame.ready && !frame.loaded){
+      lastPainted=old;old.classList.add('held-page');old.inert=true;old.setAttribute('aria-hidden','true');
+    }
+    for(const page of candidates)if(page!==lastPainted)page.remove();
+    if(frame.ready||frame.loaded)uncover();
     if(old!==frame && old?.isConnected)configurePage(old,false);
     for(const [offset,page] of [[-1,previousFrame],[0,frame],[1,nextFrame]])if(page)position(page,offset);
     track('');loading=!frame.loaded;
@@ -257,7 +288,7 @@
   function forward(){if(index<visits.length-1)historyStep(1);else advance(1);}
   function back(){if(index>0)historyStep(-1);else if(station>0)advance(-1);}
   window.addEventListener('message',e=>{
-    const page=[frame,previousFrame,nextFrame].find(p=>p && e.source===p.contentWindow);
+    const page=[frame,previousFrame,nextFrame,...spares.values()].find(p=>p && e.source===p.contentWindow);
     if(!page || e.origin!==new URL(page.src).origin || !e.data)return;
     const d=e.data;
     if(d.surfer==='ready'){
@@ -265,6 +296,7 @@
       if(!url || new URL(publicLink(url)).origin!==e.origin)return;
       page.ready={url:d.url,sound:typeof d.sound==='string' && /^https:\/\//.test(d.sound)?d.sound:''};
       if(page===frame){
+        uncover();
         if(url!==current()){page.pageUrl=url;push(url);load();return;}
         remember(url);
       }
@@ -288,7 +320,7 @@
   $('next').onclick=forward;$('prev').onclick=back;
   $('stop').onclick=()=>{
     if(!loading)return load(true);
-    cancelTurn();frame=previousFrame=nextFrame=null;strip.replaceChildren();
+    cancelTurn();frame=previousFrame=nextFrame=lastPainted=null;spares.clear();strip.replaceChildren();
     track('');loading=false;update();msg('Stopped. Select Reload to try again.');
   };
   $('hide').onclick=()=>setBar(false);
@@ -317,8 +349,9 @@
     const display=publicLink(url);
     if(prefs.launch==='resume')store('yester.last-page',display);
     const row=site(url);
-    if(row?.updated && (follows[row.base] || follows[row.creatorKey]) && row.updated>(seenEditions[row.base]||0)){
-      seenEditions[row.base]=row.updated;store('yester.seen-editions',seenEditions);
+    if(frame && !frame.editionTime && row?.updated)frame.editionTime=row.updated;
+    if(row && (follows[row.base] || follows[row.creatorKey]) && frame?.editionTime>(seenEditions[row.base]||0)){
+      seenEditions[row.base]=frame.editionTime;store('yester.seen-editions',seenEditions);
     }
     if(!prefs.log)return;
     const title=pageName(url);

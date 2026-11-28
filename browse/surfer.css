@@ -68,3 +68,4 @@ dialog{color:#202027;background:var(--face);border:2px outset var(--light);paddi
 .retry-feed{position:relative;margin:1em}
 #full-browser,#open-app:not([hidden]),#reset-tuning{margin:4px 8px;padding:5px 7px}
 .feed-controls #open-app:not([hidden]){margin:0;color:#142a52;background:#faf5db;border:1px outset var(--light);font:bold 12px Tahoma,Arial,sans-serif}
+.page-strip>iframe.held-page{transform:translateX(0)!important;z-index:1;pointer-events:none}
