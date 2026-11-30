@@ -96,6 +96,17 @@
         var match = element('p','Found in ','hitpage');
         match.appendChild(a(hit.m.page.title,hit.m.page.url)); art.appendChild(match);
       }
+      var destination = new URL(hit.m.page && hit.m.page.url || r.url, 'https://yestersites.com/crawler/');
+      var legacy = /^\/members\/([a-z0-9-]+)\/(.*)$/.exec(destination.pathname);
+      if (legacy && destination.hostname === 'yestersites.com') {
+        destination.hostname = legacy[1] + '.yestersites.com';
+        destination.pathname = '/' + legacy[2];
+      }
+      var viewer = new URL('https://yestersites.com/browse/');
+      viewer.searchParams.set('url', destination.href);
+      var open = a('Open in YESTER', viewer.href);
+      open.setAttribute('aria-label', 'Open ' + (hit.m.page && hit.m.page.title || r.title) + ' in YESTER');
+      art.appendChild(open);
       var neighbors = [];
       (r.links || []).forEach(function (v) {
         var key=typeof v==='string' ? v : '';
